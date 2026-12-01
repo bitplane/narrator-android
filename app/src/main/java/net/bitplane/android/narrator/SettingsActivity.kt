@@ -10,7 +10,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +23,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,6 +34,7 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -193,90 +194,103 @@ private fun SettingsScreen(
     onSettings: (VoiceSettings) -> Unit,
     onTtsSettings: () -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            fontFamily = FontFamily.Monospace,
-        )
-        OutlinedTextField(
-            value = text,
-            onValueChange = onText,
-            label = { Text(stringResource(R.string.try_label)) },
-            minLines = 3,
-            colors = OutlinedTextFieldDefaults.colors(focusedLabelColor = Color.White, cursorColor = Color.White),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSpeak, enabled = engine is Engine.Ready && text.isNotBlank()) {
-                Text(stringResource(R.string.speak))
-            }
-            OutlinedButton(onClick = onStop, enabled = speaking) { Text(stringResource(R.string.stop)) }
-        }
-        Text(
-            when (engine) {
-                Engine.Connecting -> stringResource(R.string.engine_connecting)
-                Engine.None -> stringResource(R.string.engine_none)
-                is Engine.Ready ->
-                    if (engine.ours) stringResource(R.string.engine_ours)
-                    else stringResource(R.string.engine_other, engine.label)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Heading(stringResource(R.string.voice_heading))
-        Choice(stringResource(R.string.male), stringResource(R.string.female), settings.female) {
-            onSettings(settings.copy(female = it))
-        }
-        Choice(stringResource(R.string.natural), stringResource(R.string.robotic), settings.robotic) {
-            onSettings(settings.copy(robotic = it))
-        }
-        Level(
-            stringResource(R.string.pitch, settings.pitch),
-            settings.pitch,
-            VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH,
-        ) { onSettings(settings.copy(pitch = it)) }
-        Level(
-            pluralStringResource(R.plurals.rate, settings.rate, settings.rate),
-            settings.rate,
-            VoiceSettings.MIN_RATE..VoiceSettings.MAX_RATE,
-        ) { onSettings(settings.copy(rate = it)) }
-        Row(
+    // A Surface, not just a background, so plain Text takes the scheme's white rather than black.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
             Modifier
-                .fillMaxWidth()
-                .toggleable(settings.readAsWords, role = Role.Switch) { onSettings(settings.copy(readAsWords = it)) },
-            verticalAlignment = Alignment.CenterVertically,
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.read_as_words), Modifier.weight(1f))
-            Switch(checked = settings.readAsWords, onCheckedChange = null)
-        }
-        Text(
-            stringResource(R.string.read_as_words_off),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = { onSettings(VoiceSettings()) }, enabled = settings != VoiceSettings()) {
-            Text(stringResource(R.string.reset), color = Color.White)
-        }
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontFamily = FontFamily.Monospace,
+            )
+            OutlinedTextField(
+                value = text,
+                onValueChange = onText,
+                label = { Text(stringResource(R.string.try_label)) },
+                minLines = 3,
+                colors = OutlinedTextFieldDefaults.colors(focusedLabelColor = Color.White, cursorColor = Color.White),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onSpeak, enabled = engine is Engine.Ready && text.isNotBlank()) {
+                    Text(stringResource(R.string.speak))
+                }
+                OutlinedButton(onClick = onStop, enabled = speaking, colors = whiteOutlined()) {
+                    Text(stringResource(R.string.stop))
+                }
+            }
+            Text(
+                when (engine) {
+                    Engine.Connecting -> stringResource(R.string.engine_connecting)
+                    Engine.None -> stringResource(R.string.engine_none)
+                    is Engine.Ready ->
+                        if (engine.ours) stringResource(R.string.engine_ours)
+                        else stringResource(R.string.engine_other, engine.label)
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
-        Heading(stringResource(R.string.android_heading))
-        OutlinedButton(onClick = onTtsSettings) { Text(stringResource(R.string.tts_settings), color = Color.White) }
-        Text(
-            stringResource(R.string.tts_settings_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+            Heading(stringResource(R.string.voice_heading))
+            Choice(stringResource(R.string.male), stringResource(R.string.female), settings.female) {
+                onSettings(settings.copy(female = it))
+            }
+            Choice(stringResource(R.string.natural), stringResource(R.string.robotic), settings.robotic) {
+                onSettings(settings.copy(robotic = it))
+            }
+            Level(
+                stringResource(R.string.pitch, settings.pitch),
+                settings.pitch,
+                VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH,
+            ) { onSettings(settings.copy(pitch = it)) }
+            Level(
+                pluralStringResource(R.plurals.rate, settings.rate, settings.rate),
+                settings.rate,
+                VoiceSettings.MIN_RATE..VoiceSettings.MAX_RATE,
+            ) { onSettings(settings.copy(rate = it)) }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(settings.readAsWords, role = Role.Switch) {
+                        onSettings(settings.copy(readAsWords = it))
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.read_as_words), Modifier.weight(1f))
+                Switch(checked = settings.readAsWords, onCheckedChange = null)
+            }
+            Text(
+                stringResource(R.string.read_as_words_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(
+                onClick = { onSettings(VoiceSettings()) },
+                enabled = settings != VoiceSettings(),
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+            ) { Text(stringResource(R.string.reset)) }
+
+            Heading(stringResource(R.string.android_heading))
+            OutlinedButton(onClick = onTtsSettings, colors = whiteOutlined()) {
+                Text(stringResource(R.string.tts_settings))
+            }
+            Text(
+                stringResource(R.string.tts_settings_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
+
+/** White on blue: the default outlined button's orange text is too faint there. */
+@Composable
+private fun whiteOutlined() = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
 
 @Composable
 private fun Heading(text: String) =
