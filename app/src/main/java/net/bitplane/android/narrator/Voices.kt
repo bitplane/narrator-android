@@ -12,12 +12,32 @@ enum class NarratorVoice(val id: String, val sex: Int, val mode: Int) {
     FEMALE_ROBOTIC("en-us-x-narrator-female-robotic", sex = 1, mode = 1),
     ;
 
-    fun toVoice(): Voice = Voice(id, Locale.US, Voice.QUALITY_NORMAL, Voice.LATENCY_VERY_LOW, false, emptySet())
+    fun toVoice(): Voice = voice(id)
 
     companion object {
-        val DEFAULT = MALE
+        /**
+         * The default voice: whichever one the app's screen has chosen, looked up each time it
+         * speaks. Apps keep the voice name they were given when they set their language, so a
+         * fixed default would ignore later changes on that screen until they set it again.
+         */
+        const val SETTINGS = "en-us-x-narrator"
+
+        /** Every voice Android lists, the settings voice first. */
+        fun voices(): List<Voice> = listOf(voice(SETTINGS)) + entries.map { it.toVoice() }
+
+        fun isValid(name: String?): Boolean = name == SETTINGS || named(name) != null
 
         fun named(name: String?): NarratorVoice? = entries.firstOrNull { it.id == name }
+
+        fun of(female: Boolean, robotic: Boolean): NarratorVoice = when {
+            female && robotic -> FEMALE_ROBOTIC
+            female -> FEMALE
+            robotic -> MALE_ROBOTIC
+            else -> MALE
+        }
+
+        private fun voice(id: String) =
+            Voice(id, Locale.US, Voice.QUALITY_NORMAL, Voice.LATENCY_VERY_LOW, false, emptySet())
 
         /**
          * The translator's rules are English, and US English in their choices, so any English is

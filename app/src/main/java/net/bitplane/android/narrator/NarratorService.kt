@@ -7,7 +7,6 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.TextToSpeechService
 import android.speech.tts.Voice
 import android.util.Log
-import net.bitplane.android.narrator.speech.NarratorParams
 import net.bitplane.android.narrator.speech.ResourceDecoder
 import net.bitplane.android.narrator.speech.SC
 
@@ -32,15 +31,15 @@ class NarratorService : TextToSpeechService() {
 
     override fun onGetLanguage(): Array<String> = arrayOf("eng", "USA", "")
 
-    override fun onGetVoices(): List<Voice> = NarratorVoice.entries.map { it.toVoice() }
+    override fun onGetVoices(): List<Voice> = NarratorVoice.voices()
 
     override fun onIsValidVoiceName(voiceName: String?): Int =
-        if (NarratorVoice.named(voiceName) != null) TextToSpeech.SUCCESS else TextToSpeech.ERROR
+        if (NarratorVoice.isValid(voiceName)) TextToSpeech.SUCCESS else TextToSpeech.ERROR
 
     override fun onLoadVoice(voiceName: String?): Int = onIsValidVoiceName(voiceName)
 
     override fun onGetDefaultVoiceNameFor(lang: String?, country: String?, variant: String?): String? =
-        if (NarratorVoice.languageStatus(lang, country) >= TextToSpeech.LANG_AVAILABLE) NarratorVoice.DEFAULT.id else null
+        if (NarratorVoice.languageStatus(lang, country) >= TextToSpeech.LANG_AVAILABLE) NarratorVoice.SETTINGS else null
 
     override fun onStop() {
         stopped = true
@@ -48,18 +47,16 @@ class NarratorService : TextToSpeechService() {
 
     override fun onSynthesizeText(request: SynthesisRequest, callback: SynthesisCallback) {
         stopped = false
-        val voice = NarratorVoice.named(request.voiceName) ?: NarratorVoice.DEFAULT
-        val params = NarratorParams(
-            // Android's rate and pitch are percentages of normal; speech.device scales the same way.
-            rate = (150 * request.speechRate / 100).coerceIn(40, 400),
-            pitch = (110 * request.pitch / 100).coerceIn(65, 320),
-            sex = voice.sex,
-            mode = voice.mode,
-        )
+        // Read each time: the app's screen may have changed them since the last request.
+        val settings = VoiceSettings.load(this)
+        val voice = NarratorVoice.named(request.voiceName) ?: settings.voice
+        // Android's rate and pitch are percentages of normal; speech.device scales the same way.
+        val params = settings.params(voice, request.speechRate, request.pitch)
         val rate = Speaker.sampleRate(params.sampleFrequency)
         if (callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS) return
         val max = callback.maxBufferSize
-        val result = speaker.speak(request.charSequenceText ?: "", params, object : AudioOut {
+        val text = request.charSequenceText ?: ""
+        val result = speaker.speak(text, params, settings.readAsWords, object : AudioOut {
             override fun audio(pcm: ByteArray, length: Int): Boolean {
                 var at = 0
                 while (at < length) {

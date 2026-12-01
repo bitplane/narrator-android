@@ -38,8 +38,12 @@ class Speaker(resource: Resource) {
         private const val MAX_PHONEMES = 480
     }
 
-    /** Speaks [text]; the result is an [SC] code: OK, or ERR_CANCELLED or ERR_OUTPUT if [out] stopped it. */
-    fun speak(text: CharSequence, params: NarratorParams, out: AudioOut): Int {
+    /**
+     * Speaks [text]; the result is an [SC] code: OK, or ERR_CANCELLED or ERR_OUTPUT if [out]
+     * stopped it. With [readAsWords] false, numbers and symbols are left to the translator, which
+     * reads digits one at a time and skips symbols, as translator.library does.
+     */
+    fun speak(text: CharSequence, params: NarratorParams, readAsWords: Boolean, out: AudioOut): Int {
         val pcm16 = ByteArray(SC.PCM_BLOCK_SIZE * 2)
         val sink = object : Sink {
             override fun pcm(samples: ByteArray, count: Int, period: Int, volume: Int): Boolean {
@@ -52,7 +56,7 @@ class Speaker(resource: Resource) {
 
             override fun cancelled() = out.cancelled()
         }
-        for (chunk in Chunker.chunks(TextCleaner.clean(Expander.expand(text)))) {
+        for (chunk in chunks(text, readAsWords)) {
             for (phonemes in phonemize(chunk)) {
                 if (out.cancelled()) return SC.ERR_CANCELLED
                 val result = synth.synth(phonemes, params, sink).result
@@ -62,6 +66,10 @@ class Speaker(resource: Resource) {
         }
         return SC.OK
     }
+
+    /** [text] cleaned and cut into the pieces [speak] translates. */
+    fun chunks(text: CharSequence, readAsWords: Boolean): List<String> =
+        Chunker.chunks(TextCleaner.clean(if (readAsWords) Expander.expand(text) else text))
 
     /** The phonemes for [text], split further where they'd be too long for one synth call. */
     fun phonemize(text: String): List<ByteArray> {

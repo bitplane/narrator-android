@@ -1,4 +1,32 @@
 <resources>
     <string name="app_name">narrator.device</string>
     <string name="sample_text">This is an example of speech synthesis by the Amiga narrator.</string>
+
+    <!-- %1$s is a time such as 8:42am, %2$s a date such as 2026-12-01; both are read as words. -->
+    <string name="try_text">Hello, I\'m the Amiga narrator. It\'s %1$s on %2$s, and a cup of tea costs £2.50.</string>
+    <string name="try_label">Text to speak</string>
+    <string name="speak">Speak</string>
+    <string name="stop">Stop</string>
+    <string name="engine_connecting">Connecting to the text-to-speech engine…</string>
+    <string name="engine_none">No text-to-speech engine is available.</string>
+    <string name="engine_ours">Speaking with narrator.device, Android\'s default engine.</string>
+    <string name="engine_other">Speaking with %1$s, Android\'s default engine. Choose narrator.device in Android\'s settings to hear the settings below here and in other apps.</string>
+
+    <string name="voice_heading">Voice</string>
+    <string name="male">Male</string>
+    <string name="female">Female</string>
+    <string name="natural">Natural</string>
+    <string name="robotic">Robotic</string>
+    <string name="pitch">Pitch: %1$d Hz</string>
+    <plurals name="rate">
+        <item quantity="one">Speed: %1$d word a minute</item>
+        <item quantity="other">Speed: %1$d words a minute</item>
+    </plurals>
+    <string name="read_as_words">Read numbers and symbols as words</string>
+    <string name="read_as_words_off">Off reads text as the Amiga\'s translator.library did: digits one at a time, symbols skipped.</string>
+    <string name="reset">Reset to defaults</string>
+
+    <string name="android_heading">Android</string>
+    <string name="tts_settings">Text-to-speech settings</string>
+    <string name="tts_settings_note">Choose the default engine there. Android\'s own speech rate and pitch apply on top of these.</string>
 </resources>
