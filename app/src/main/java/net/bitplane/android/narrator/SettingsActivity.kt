@@ -78,14 +78,17 @@ class SettingsActivity : ComponentActivity() {
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         val now = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mma", Locale.US)).lowercase(Locale.US)
-        val example = getString(R.string.try_text, now, LocalDate.now().toString())
+        val today = LocalDate.now().toString()
         setContent {
             MaterialTheme(colorScheme = Workbench) {
-                var text by rememberSaveable { mutableStateOf(example) }
+                // The example until something is typed; it only claims to be the narrator when it will be.
+                var typed by rememberSaveable { mutableStateOf<String?>(null) }
+                val ours = (engine as? Engine.Ready)?.ours == true
+                val text = typed ?: stringResource(if (ours) R.string.try_text_ours else R.string.try_text, now, today)
                 var settings by remember { mutableStateOf(VoiceSettings.load(this)) }
                 SettingsScreen(
                     text = text,
-                    onText = { text = it },
+                    onText = { typed = it },
                     engine = engine,
                     speaking = speaking,
                     onSpeak = { speak(text) },
@@ -208,6 +211,29 @@ private fun SettingsScreen(
                 style = MaterialTheme.typography.headlineMedium,
                 fontFamily = FontFamily.Monospace,
             )
+            // Looks like a switch, but Android decides the default engine: tapping it goes there.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(engine is Engine.Ready && engine.ours, role = Role.Switch) { onTtsSettings() },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.default_engine))
+                    Text(
+                        when (engine) {
+                            Engine.Connecting -> stringResource(R.string.engine_connecting)
+                            Engine.None -> stringResource(R.string.engine_none)
+                            is Engine.Ready ->
+                                if (engine.ours) stringResource(R.string.engine_ours)
+                                else stringResource(R.string.engine_other, engine.label)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = engine is Engine.Ready && engine.ours, onCheckedChange = null)
+            }
             OutlinedTextField(
                 value = text,
                 onValueChange = onText,
@@ -224,17 +250,6 @@ private fun SettingsScreen(
                     Text(stringResource(R.string.stop))
                 }
             }
-            Text(
-                when (engine) {
-                    Engine.Connecting -> stringResource(R.string.engine_connecting)
-                    Engine.None -> stringResource(R.string.engine_none)
-                    is Engine.Ready ->
-                        if (engine.ours) stringResource(R.string.engine_ours)
-                        else stringResource(R.string.engine_other, engine.label)
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
 
             Heading(stringResource(R.string.voice_heading))
             Choice(stringResource(R.string.male), stringResource(R.string.female), settings.female) {
