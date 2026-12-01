@@ -8,7 +8,7 @@ import org.junit.Test
 
 class VoiceSettingsTest {
     @Test
-    fun `defaults are narrator device's own`() = assertEquals(NarratorParams(), VoiceSettings().params())
+    fun `Android's normal is narrator device's own`() = assertEquals(NarratorParams(), VoiceSettings().params())
 
     @Test
     fun `picks the voice for each choice`() {
@@ -20,19 +20,31 @@ class VoiceSettingsTest {
 
     @Test
     fun `scales by Android's rate and pitch`() {
-        val params = VoiceSettings(pitch = 200, rate = 100).params(androidRate = 150, androidPitch = 50)
-        assertEquals(150, params.rate)
-        assertEquals(100, params.pitch)
+        val params = VoiceSettings().params(androidRate = 150, androidPitch = 50)
+        assertEquals(225, params.rate)
+        // Half of 110 Hz is below the narrator's lowest.
+        assertEquals(VoiceSettings.MIN_PITCH, params.pitch)
+        assertEquals(220, VoiceSettings().params(androidPitch = 200).pitch)
     }
 
     @Test
     fun `keeps within the narrator's limits`() {
-        val high = VoiceSettings(pitch = 300, rate = 300).params(androidRate = 600, androidPitch = 600)
+        val high = VoiceSettings().params(androidRate = 600, androidPitch = 400)
         assertEquals(VoiceSettings.MAX_RATE, high.rate)
         assertEquals(VoiceSettings.MAX_PITCH, high.pitch)
-        val low = VoiceSettings(pitch = 70, rate = 50).params(androidRate = 10, androidPitch = 10)
+        val low = VoiceSettings().params(androidRate = 10, androidPitch = 25)
         assertEquals(VoiceSettings.MIN_RATE, low.rate)
         assertEquals(VoiceSettings.MIN_PITCH, low.pitch)
+    }
+
+    @Test
+    fun `speeds up only past the narrator's fastest`() {
+        assertEquals(1.0, VoiceSettings.speedUp(100), 0.0)
+        assertEquals(1.0, VoiceSettings.speedUp(250), 0.0)
+        assertEquals(1.0, VoiceSettings.speedUp(10), 0.0)
+        // 6x is 900 words a minute: the narrator's 400, sped up 2.25 times.
+        assertEquals(2.25, VoiceSettings.speedUp(600), 1e-9)
+        assertEquals(400 * 2.25, VoiceSettings.wordsPerMinute(600), 1e-9)
     }
 
     @Test

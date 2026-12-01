@@ -20,12 +20,21 @@
     <string name="female">Female</string>
     <string name="natural">Natural</string>
     <string name="robotic">Robotic</string>
-    <string name="pitch">Pitch: %1$d Hz</string>
-    <plurals name="rate">
-        <item quantity="one">Speed: %1$d word a minute</item>
-        <item quantity="other">Speed: %1$d words a minute</item>
-    </plurals>
     <string name="read_as_words">Read numbers and symbols as words</string>
     <string name="read_as_words_off">Off reads text as the Amiga\'s translator.library did: digits one at a time, symbols skipped.</string>
     <string name="reset">Reset to defaults</string>
+
+    <string name="speed_heading">Speed and pitch</string>
+    <string name="rate">Speech rate</string>
+    <!-- %1$s is Android's rate as a multiple of normal, such as 1.5; %2$d words a minute. -->
+    <plurals name="rate_value">
+        <item quantity="one">%1$s×, %2$d word a minute</item>
+        <item quantity="other">%1$s×, %2$d words a minute</item>
+    </plurals>
+    <string name="rate_slowest">%1$s×, 40 words a minute: the narrator\'s slowest</string>
+    <string name="pitch">Pitch</string>
+    <string name="pitch_value">%1$s×, %2$d Hz</string>
+    <string name="pitch_lowest">%1$s×, %2$d Hz: the narrator\'s lowest</string>
+    <string name="pitch_highest">%1$s×, %2$d Hz: the narrator\'s highest</string>
+    <string name="speed_note">Android sets these for every engine; tap to change them. Faster than the narrator\'s 400 words a minute, its speech is sped up to match.</string>
 </resources>
