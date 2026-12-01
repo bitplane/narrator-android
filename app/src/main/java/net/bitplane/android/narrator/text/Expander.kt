@@ -5,6 +5,7 @@ import net.bitplane.android.narrator.text.Numbers.decimal
 import net.bitplane.android.narrator.text.Numbers.digits
 import net.bitplane.android.narrator.text.Numbers.ordinal
 import net.bitplane.android.narrator.text.Numbers.year
+import java.text.Normalizer
 
 /**
  * Writes out what the translator can't read: numbers, money, times, dates, units, symbols,
@@ -14,6 +15,8 @@ import net.bitplane.android.narrator.text.Numbers.year
  * Each rule is a regex replacement; the order matters, most specific first.
  */
 object Expander {
+    private val marks = Regex("\\p{Mn}+")
+
     private val letterNames = mapOf(
         'A' to "ay", 'B' to "bee", 'C' to "see", 'D' to "dee", 'E' to "ee", 'F' to "eff", 'G' to "jee",
         'H' to "aitch", 'I' to "eye", 'J' to "jay", 'K' to "kay", 'L' to "el", 'M' to "em", 'N' to "en",
@@ -265,7 +268,9 @@ object Expander {
     }
 
     fun expand(text: CharSequence): String {
-        var s = text.toString()
+        // Accents off first, or a word boundary can fall inside "Zürich" and the Z is spelled out.
+        // Canonical decomposition leaves ½ and ℃ for the rules below.
+        var s = Normalizer.normalize(text, Normalizer.Form.NFD).replace(marks, "")
         for (r in rules) s = r.pattern.replace(s, r.replace)
         return acronyms(s)
     }
