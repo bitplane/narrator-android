@@ -1,0 +1,25 @@
+
+a
+A
+#
+##
+a#b
+hello # world
+   leading and trailing   
+cafÃ© naÃ¯ve
+ control  bytes
+brackets ] and [ and \
+it's 3:45pm, isn't it?
+mr. smith & mrs. jones @ 10%
+supercalifragilisticexpialidocioussupercalifragilisticexpialidocioussupercalifragilisticexpialidocious
+supercalifragilisticexpialidocioussupercalifragilisticexpialidocioussupercalifragilisticexpialidociousx and more
+1234567890
+3.14159 -42 +7 1,000,000
+UPPER lower MiXeD
+a   b
+end with space 
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+ÿþ€
+Hello.  World?  Yes!
