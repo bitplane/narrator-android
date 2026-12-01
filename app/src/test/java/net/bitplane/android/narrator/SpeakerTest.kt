@@ -1,0 +1,62 @@
+package net.bitplane.android.narrator
+
+import net.bitplane.android.narrator.speech.Golden
+import net.bitplane.android.narrator.speech.NarratorParams
+import net.bitplane.android.narrator.speech.SC
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SpeakerTest {
+    private val speaker = Speaker(Golden.resource)
+
+    private class Collect : AudioOut {
+        var bytes = 0
+        override fun audio(pcm: ByteArray, length: Int): Boolean = true.also { bytes += length }
+    }
+
+    @Test
+    fun `plays at Paula's rate for the default frequency`() = assertEquals(22030, Speaker.sampleRate(22200))
+
+    @Test
+    fun `speaks a sentence`() {
+        val out = Collect()
+        assertEquals(SC.OK, speaker.speak("Hello, world.", NarratorParams(), out))
+        assertTrue(out.bytes > 22030)
+    }
+
+    /** One run-on sentence far past the narrator's 512 phonemes, with long numbers in it. */
+    @Test
+    fun `speaks text much longer than one narrator sentence`() {
+        val text = (1..400).joinToString(" ") { "word number $it and 1234567890123" }
+        val out = Collect()
+        assertEquals(SC.OK, speaker.speak(text, NarratorParams(), out))
+        assertTrue(out.bytes > 22030 * 2 * 60)
+    }
+
+    @Test
+    fun `keeps every piece within one synth call`() {
+        val pieces = speaker.phonemize((1..200).joinToString(" ") { "antidisestablishmentarianism" })
+        assertTrue(pieces.size > 1)
+        assertTrue(pieces.all { it.size <= 480 })
+    }
+
+    @Test
+    fun `survives hostile input`() {
+        for (text in listOf("", " ", "#", "##", "]]]", "...", "?!?!", "\u0000\u0001", "😀".repeat(500),
+            "a".repeat(5000), "1".repeat(5000), ". ".repeat(2000), "Q".repeat(300))) {
+            assertEquals(SC.OK, speaker.speak(text, NarratorParams(), Collect()))
+        }
+    }
+
+    @Test
+    fun `stops when asked`() {
+        var blocks = 0
+        val out = object : AudioOut {
+            override fun audio(pcm: ByteArray, length: Int) = true.also { blocks++ }
+            override fun cancelled() = blocks >= 3
+        }
+        assertEquals(SC.ERR_CANCELLED, speaker.speak("One. Two. Three. Four. Five. Six.", NarratorParams(), out))
+        assertEquals(3, blocks)
+    }
+}

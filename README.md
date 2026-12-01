@@ -16,6 +16,7 @@ distributed.
 - `app/` - the app. The engine is `speech/`, which has no Android dependencies.
 - `tools/oracle/` - the C reference, built for this machine.
 - `tools/make-golden.sh` - regenerates the files the tests diff the port against.
+- `tools/icon.py` - draws the launcher icon from the narrator saying "Narrator".
 - `scratchpad/` - scratch space. Not committed.
 
 ## Testing
@@ -28,6 +29,18 @@ tests compare against that.
 ```sh
 tools/make-golden.sh               # needs an AROS checkout and narrator-ts
 ./gradlew testDebugUnitTest
+```
+
+`app/src/androidTest` drives the engine through Android's own `TextToSpeech`
+client, bound by package name so the device's default engine is left alone,
+and leaves a WAV per test in the app's external files directory:
+
+```sh
+./gradlew assembleDebug assembleDebugAndroidTest
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+adb shell am instrument -w net.bitplane.android.narrator.test/androidx.test.runner.AndroidJUnitRunner
+adb pull /sdcard/Android/data/net.bitplane.android.narrator/files/
 ```
 
 `tools/remote-build.sh <tasks>` runs Gradle on another machine.

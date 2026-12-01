@@ -5,6 +5,9 @@
  *   oracle translate <speech.iff> <output_size>      lines on stdin
  *   oracle synth     <speech.iff> <rate> <pitch> <mode> <sex> <freq> <mouths>
  *   oracle stages    <speech.iff> <rate> <pitch> <mode> <sex> <freq> <mouths>
+ *   oracle say       <speech.iff> <rate> <pitch> <mode> <sex> <freq> <mouths>
+ *
+ * say translates stdin and writes the raw 8-bit signed PCM to stdout.
  *
  * Input lines are raw bytes; output fields are tab-separated and escaped by
  * Put(): \t \n \\ and \xHH for anything outside printable ASCII.
@@ -186,6 +189,36 @@ static int Synth(const struct SCNarratorParams *params)
     return 0;
 }
 
+static int WritePcm(void *context, const int8_t *samples, size_t count,
+                    uint16_t period, uint16_t volume)
+{
+    (void)context;
+    (void)period;
+    (void)volume;
+    return fwrite(samples, 1, count, stdout) == count ? 0 : -1;
+}
+
+static int Say(const struct SCNarratorParams *params)
+{
+    static uint8_t text[65536];
+    size_t length = fread(text, 1, sizeof(text), stdin);
+    size_t size = length * 8 + 32, error = 0;
+    char *phonemes = malloc(size);
+    struct SCSink sink = { WritePcm, NULL, NULL, NULL, Allocate, Release };
+    long translated = SCTranslateWith(resource.translator, (const char *)text,
+                                      length, phonemes, size);
+    int rc;
+    if (translated != 0)
+    {
+        fprintf(stderr, "translate: %ld\n", translated);
+        return 1;
+    }
+    rc = SCSynthWith(resource.voice, (const uint8_t *)phonemes,
+                     strlen(phonemes), params, &sink, &error);
+    fprintf(stderr, "%s\nsynth: %d at %zu\n", phonemes, rc, error);
+    return rc != SC_OK;
+}
+
 static uint32_t StateCrc(const struct SCPhonemes *s)
 {
     uint32_t crc = CrcAdd(0, s->phonemes, sizeof(s->phonemes));
@@ -306,6 +339,12 @@ int main(int argc, char **argv)
         Load(argv[2]);
         Params(argv + 3, &params);
         return StagesMain(&params);
+    }
+    if (argc == 9 && strcmp(argv[1], "say") == 0)
+    {
+        Load(argv[2]);
+        Params(argv + 3, &params);
+        return Say(&params);
     }
     fprintf(stderr, "usage: see the comment at the top of oracle.c\n");
     return 2;

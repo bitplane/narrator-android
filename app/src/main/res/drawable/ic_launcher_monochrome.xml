@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The speech bubble, for themed icons: the bubble filled, the waveform cut out. Made by tools/icon.py. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M34,31.5h40v3h-40zM30,34.5h48v3h-48zM28,37.5h12v3h-12zM42,37.5h2v3h-2zM46,37.5h2v3h-2zM50,37.5h6v3h-6zM58,37.5h10v3h-10zM70,37.5h10v3h-10zM28,40.5h8v3h-8zM38,40.5h2v3h-2zM42,40.5h2v3h-2zM46,40.5h2v3h-2zM50,40.5h2v3h-2zM54,40.5h2v3h-2zM58,40.5h6v3h-6zM66,40.5h2v3h-2zM70,40.5h2v3h-2zM74,40.5h6v3h-6zM28,43.5h8v3h-8zM38,43.5h2v3h-2zM42,43.5h2v3h-2zM46,43.5h2v3h-2zM50,43.5h2v3h-2zM54,43.5h2v3h-2zM58,43.5h6v3h-6zM66,43.5h2v3h-2zM70,43.5h2v3h-2zM74,43.5h6v3h-6zM28,46.5h8v3h-8zM38,46.5h2v3h-2zM42,46.5h2v3h-2zM46,46.5h2v3h-2zM50,46.5h2v3h-2zM54,46.5h2v3h-2zM58,46.5h2v3h-2zM62,46.5h2v3h-2zM66,46.5h2v3h-2zM70,46.5h2v3h-2zM74,46.5h6v3h-6zM28,49.5h8v3h-8zM38,49.5h2v3h-2zM42,49.5h2v3h-2zM46,49.5h2v3h-2zM50,49.5h2v3h-2zM54,49.5h2v3h-2zM58,49.5h2v3h-2zM62,49.5h2v3h-2zM66,49.5h2v3h-2zM70,49.5h2v3h-2zM74,49.5h6v3h-6zM28,52.5h8v3h-8zM38,52.5h2v3h-2zM42,52.5h2v3h-2zM46,52.5h2v3h-2zM50,52.5h2v3h-2zM54,52.5h2v3h-2zM58,52.5h6v3h-6zM66,52.5h2v3h-2zM70,52.5h2v3h-2zM74,52.5h6v3h-6zM28,55.5h8v3h-8zM38,55.5h2v3h-2zM42,55.5h2v3h-2zM46,55.5h2v3h-2zM50,55.5h2v3h-2zM54,55.5h2v3h-2zM58,55.5h6v3h-6zM66,55.5h2v3h-2zM70,55.5h2v3h-2zM74,55.5h6v3h-6zM28,58.5h12v3h-12zM42,58.5h2v3h-2zM46,58.5h2v3h-2zM50,58.5h6v3h-6zM58,58.5h10v3h-10zM70,58.5h10v3h-10zM30,61.5h48v3h-48zM34,64.5h40v3h-40zM42,67.5h8v3h-8zM38,70.5h8v3h-8zM36,73.5h4v3h-4z" />
+</vector>

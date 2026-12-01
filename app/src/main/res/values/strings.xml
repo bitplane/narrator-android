@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Narrator</string>
+    <string name="sample_text">This is an example of speech synthesis by the Amiga narrator.</string>
+</resources>
