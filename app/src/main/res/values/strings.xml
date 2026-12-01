@@ -18,7 +18,10 @@
     <string name="natural">Natural</string>
     <string name="robotic">Robotic</string>
     <string name="pitch">Pitch: %1$d Hz</string>
-    <string name="rate">Speed: %1$d words a minute</string>
+    <plurals name="rate">
+        <item quantity="one">Speed: %1$d word a minute</item>
+        <item quantity="other">Speed: %1$d words a minute</item>
+    </plurals>
     <string name="read_as_words">Read numbers and symbols as words</string>
     <string name="read_as_words_off">Off reads text as the Amiga\'s translator.library did: digits one at a time, symbols skipped.</string>
     <string name="reset">Reset to defaults</string>

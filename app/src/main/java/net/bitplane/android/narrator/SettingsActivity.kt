@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -245,7 +246,7 @@ private fun SettingsScreen(
             VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH,
         ) { onSettings(settings.copy(pitch = it)) }
         Level(
-            stringResource(R.string.rate, settings.rate),
+            pluralStringResource(R.plurals.rate, settings.rate, settings.rate),
             settings.rate,
             VoiceSettings.MIN_RATE..VoiceSettings.MAX_RATE,
         ) { onSettings(settings.copy(rate = it)) }
