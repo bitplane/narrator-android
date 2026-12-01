@@ -9,9 +9,9 @@ is a port of [narrator-ts](https://github.com/bitplane/narrator-ts), which was
 checked sample for sample against the real 68k binaries.
 
 The voice is data, not code: `app/src/main/assets/speech.iff` is narrator-ts's
-free voice and NRL translator rules, exported with `npm run export:aros`, the
-same file AROS reads from `DEVS:Speech/speech.iff`. Commodore's tables aren't
-distributed.
+free voice and NRL translator rules, exported from narrator-ts 0.3.0 with
+`npm run export:aros`, the same file AROS reads from `DEVS:Speech/speech.iff`.
+Commodore's tables aren't distributed.
 
 - `app/` - the app. The engine is `speech/`, which has no Android dependencies.
 - `tools/oracle/` - the C reference, built for this machine.

@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * resources/text/expand.tsv is narrator-ts's fixtures/corpus/expand.tsv (copied at 606910e), the
+ * resources/text/expand.tsv is narrator-ts's fixtures/corpus/expand.tsv (copied at v0.3.0), the
  * specification both ports are checked against. Change it there, then copy it here.
  */
 class ExpanderTest {

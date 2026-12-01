@@ -50,9 +50,9 @@ class SpeakerTest {
     }
 
     @Test
-    fun `splices lexicon words into the translation`() {
+    fun `says number words with the free table's own pronunciations`() {
         val phonemes = String(speaker.translate("in nineteen ninety, eh?")!!, Charsets.US_ASCII)
-        assertEquals("IN NAY4NTIYN NAY4NTIY , EH4?", phonemes.split(' ').filter { it.isNotEmpty() }.joinToString(" "))
+        assertEquals("IN NAY4NTIYN NAY4NTIY, EH4?", phonemes.split(' ').filter { it.isNotEmpty() }.joinToString(" "))
     }
 
     @Test
