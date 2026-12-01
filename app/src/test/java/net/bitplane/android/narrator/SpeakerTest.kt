@@ -50,6 +50,12 @@ class SpeakerTest {
     }
 
     @Test
+    fun `splices lexicon words into the translation`() {
+        val phonemes = String(speaker.translate("in nineteen ninety, eh?")!!, Charsets.US_ASCII)
+        assertEquals("IN NAY4NTIYN NAY4NTIY , EH4?", phonemes.split(' ').filter { it.isNotEmpty() }.joinToString(" "))
+    }
+
+    @Test
     fun `stops when asked`() {
         var blocks = 0
         val out = object : AudioOut {

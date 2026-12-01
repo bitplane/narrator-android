@@ -7,7 +7,10 @@ import net.bitplane.android.narrator.speech.Sink
 import net.bitplane.android.narrator.speech.Synth
 import net.bitplane.android.narrator.speech.Translator
 import net.bitplane.android.narrator.text.Chunker
+import net.bitplane.android.narrator.text.Expander
+import net.bitplane.android.narrator.text.Lexicon
 import net.bitplane.android.narrator.text.TextCleaner
+import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 
 /** Where [Speaker] sends audio: 16-bit little-endian mono PCM at [Speaker.sampleRate]. */
@@ -35,6 +38,8 @@ class Speaker(resource: Resource) {
 
         /** The phoneme bytes one synth call is given: well under the parser's 512 phonemes. */
         private const val MAX_PHONEMES = 480
+
+        private val word = Regex("[A-Za-z']+")
     }
 
     /** Speaks [text]; the result is an [SC] code: OK, or ERR_CANCELLED or ERR_OUTPUT if [out] stopped it. */
@@ -51,7 +56,7 @@ class Speaker(resource: Resource) {
 
             override fun cancelled() = out.cancelled()
         }
-        for (chunk in Chunker.chunks(TextCleaner.clean(text))) {
+        for (chunk in Chunker.chunks(TextCleaner.clean(Expander.expand(text)))) {
             for (phonemes in phonemize(chunk)) {
                 if (out.cancelled()) return SC.ERR_CANCELLED
                 val result = synth.synth(phonemes, params, sink).result
@@ -64,9 +69,32 @@ class Speaker(resource: Resource) {
 
     /** The phonemes for [text], split further where they'd be too long for one synth call. */
     fun phonemize(text: String): List<ByteArray> {
-        val phonemes = translator.translate(text.toByteArray(Charsets.US_ASCII))
+        val phonemes = translate(text)
         if (phonemes != null && phonemes.size <= MAX_PHONEMES) return listOf(phonemes)
         val (first, second) = Chunker.halve(text) ?: return emptyList()
         return phonemize(first) + phonemize(second)
+    }
+
+    /**
+     * [text] through the translator, with [Lexicon] words spliced in as phonemes. The translator
+     * works a word at a time, so cutting its input at word boundaries changes nothing else.
+     */
+    fun translate(text: String): ByteArray? {
+        val out = ByteArrayOutputStream()
+        var at = 0
+        fun rules(until: Int): Boolean {
+            if (until <= at) return true
+            val phonemes = translator.translate(text.substring(at, until).toByteArray(Charsets.US_ASCII)) ?: return false
+            out.write(phonemes)
+            return true
+        }
+        for (m in word.findAll(text)) {
+            val phonemes = Lexicon.phonemes(m.value) ?: continue
+            if (!rules(m.range.first)) return null
+            out.write(" $phonemes ".toByteArray(Charsets.US_ASCII))
+            at = m.range.last + 1
+        }
+        if (!rules(text.length)) return null
+        return out.toByteArray()
     }
 }

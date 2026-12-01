@@ -17,7 +17,7 @@ class TextCleanerTest {
         assertEquals("Heading. Body text", TextCleaner.clean("Heading\n\n  Body\ntext"))
 
     @Test
-    fun `keeps hashes away from the translator`() = assertEquals("number 1", TextCleaner.clean("#1"))
+    fun `keeps hashes away from the translator`() = assertEquals("a b", TextCleaner.clean("a##b"))
 
     @Test
     fun `turns anything else into a space`() = assertEquals("a b", TextCleaner.clean("a\u0001😀b"))

@@ -20,8 +20,8 @@ object TextCleaner {
         '…' to "...",
         'ß' to "ss", 'æ' to "ae", 'Æ' to "AE", 'œ' to "oe", 'Œ' to "OE", 'ø' to "o", 'Ø' to "O",
         'ł' to "l", 'Ł' to "L", 'đ' to "d", 'Đ' to "D", 'þ' to "th", 'Þ' to "Th", 'ð' to "th",
-        // The translator ends input at "##" and reads ']' as a space; the narrator stops at '#'.
-        '#' to " number ",
+        // The translator ends input at "##", and the narrator stops at '#'. Expander reads "#1".
+        '#' to " ",
     )
 
     fun clean(text: CharSequence): String {

@@ -104,4 +104,15 @@ class EngineTest {
         """.trimIndent()
         assertTrue(wav("paragraph", text)[3] > 22030 * 2 * 10)
     }
+
+    @Test
+    fun readsNumbersAndSymbols() {
+        tts.voice = tts.voices.first { it.name == NarratorVoice.MALE.id }
+        val text = """
+            Call 0800 123 4567 before 3:45pm on 2024-03-15. Tickets cost $12.50, or £9.99 for the
+            1st 100 people; that's 50% off. It's 21°C and 5km to the BBC, says Dr. Smith & co. at
+            narrator@example.com. The Amiga 1000 shipped in 1985 with 256 KB of RAM.
+        """.trimIndent()
+        assertTrue(wav("numbers", text)[3] > 22030 * 2 * 10)
+    }
 }

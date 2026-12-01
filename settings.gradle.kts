@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Narrator"
+rootProject.name = "narrator.device"
 include(":app")

@@ -1,4 +1,4 @@
-# Narrator
+# narrator.device
 
 The Amiga's speech synthesiser as an Android text-to-speech engine,
 `net.bitplane.android.narrator`.
