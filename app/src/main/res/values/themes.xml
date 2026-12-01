@@ -1,0 +1,6 @@
+<resources>
+    <!-- Workbench blue from the first frame, so there's no white flash before Compose draws. -->
+    <style name="Theme.Narrator" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/workbench_blue</item>
+    </style>
+</resources>

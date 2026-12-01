@@ -59,7 +59,9 @@ class EngineTest {
     @Test
     fun offersItsVoices() {
         val names = tts.voices.map { it.name }.toSet()
-        assertEquals(NarratorVoice.entries.map { it.id }.toSet(), names)
+        assertEquals(NarratorVoice.entries.map { it.id }.toSet() + NarratorVoice.SETTINGS, names)
+        tts.language = java.util.Locale.US
+        assertEquals(NarratorVoice.SETTINGS, tts.voice.name)
         assertEquals(TextToSpeech.LANG_COUNTRY_AVAILABLE, tts.isLanguageAvailable(java.util.Locale.US))
         assertEquals(TextToSpeech.LANG_AVAILABLE, tts.isLanguageAvailable(java.util.Locale.UK))
         assertEquals(TextToSpeech.LANG_NOT_SUPPORTED, tts.isLanguageAvailable(java.util.Locale.FRANCE))

@@ -21,7 +21,7 @@ class SpeakerTest {
     @Test
     fun `speaks a sentence`() {
         val out = Collect()
-        assertEquals(SC.OK, speaker.speak("Hello, world.", NarratorParams(), out))
+        assertEquals(SC.OK, speaker.speak("Hello, world.", NarratorParams(), true, out))
         assertTrue(out.bytes > 22030)
     }
 
@@ -30,7 +30,7 @@ class SpeakerTest {
     fun `speaks text much longer than one narrator sentence`() {
         val text = (1..400).joinToString(" ") { "word number $it and 1234567890123" }
         val out = Collect()
-        assertEquals(SC.OK, speaker.speak(text, NarratorParams(), out))
+        assertEquals(SC.OK, speaker.speak(text, NarratorParams(), true, out))
         assertTrue(out.bytes > 22030 * 2 * 60)
     }
 
@@ -45,7 +45,22 @@ class SpeakerTest {
     fun `survives hostile input`() {
         for (text in listOf("", " ", "#", "##", "]]]", "...", "?!?!", "\u0000\u0001", "😀".repeat(500),
             "a".repeat(5000), "1".repeat(5000), ". ".repeat(2000), "Q".repeat(300))) {
-            assertEquals(SC.OK, speaker.speak(text, NarratorParams(), Collect()))
+            assertEquals(SC.OK, speaker.speak(text, NarratorParams(), true, Collect()))
+        }
+    }
+
+    @Test
+    fun `reads numbers and symbols as words unless told not to`() {
+        val text = "It was £20, or 50% off."
+        assertEquals(listOf("It was twenty pounds, or fifty percent off."), speaker.chunks(text, readAsWords = true))
+        val literal = speaker.chunks(text, readAsWords = false).joinToString(" ")
+        assertTrue(literal, "20" in literal && "twenty" !in literal)
+    }
+
+    @Test
+    fun `survives hostile input read literally`() {
+        for (text in listOf("", "#", "£€¥", "😀".repeat(500), "1".repeat(5000), "\u0000")) {
+            assertEquals(SC.OK, speaker.speak(text, NarratorParams(), false, Collect()))
         }
     }
 
@@ -62,7 +77,7 @@ class SpeakerTest {
             override fun audio(pcm: ByteArray, length: Int) = true.also { blocks++ }
             override fun cancelled() = blocks >= 3
         }
-        assertEquals(SC.ERR_CANCELLED, speaker.speak("One. Two. Three. Four. Five. Six.", NarratorParams(), out))
+        assertEquals(SC.ERR_CANCELLED, speaker.speak("One. Two. Three. Four. Five. Six.", NarratorParams(), true, out))
         assertEquals(3, blocks)
     }
 }
