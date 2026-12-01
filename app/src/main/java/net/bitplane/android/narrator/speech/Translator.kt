@@ -241,8 +241,8 @@ class Translator(private val tables: TranslatorTables) {
             for (r in tables.buckets[bucket]) {
                 val save = position
                 val match = r.match
-                if (match.size > WORD_BUFFER - save) { }
-                if ((0 until match.size).any { word[save + it] != (match[it].toInt() and 0xff) }) { }
+                if (match.size > WORD_BUFFER - save) continue
+                if ((0 until match.size).any { word[save + it] != (match[it].toInt() and 0xff) }) continue
                 position = save
                 if (!matchContext(r.left, 1)) {
                     position = save
