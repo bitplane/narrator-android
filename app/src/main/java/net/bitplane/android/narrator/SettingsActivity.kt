@@ -34,12 +34,14 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.SliderState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -289,16 +291,6 @@ private fun SettingsScreen(
                 enabled = settings != VoiceSettings(),
                 colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
             ) { Text(stringResource(R.string.reset)) }
-
-            Heading(stringResource(R.string.android_heading))
-            OutlinedButton(onClick = onTtsSettings, colors = whiteOutlined()) {
-                Text(stringResource(R.string.tts_settings))
-            }
-            Text(
-                stringResource(R.string.tts_settings_note),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
     }
 }
@@ -326,14 +318,24 @@ private fun Choice(first: String, second: String, chosen: Boolean, onChoose: (Bo
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Level(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    val state = remember(range) {
+        SliderState(value.toFloat(), 0, range.first.toFloat()..range.last.toFloat())
+    }
+    // The setting can change from elsewhere too: reset.
+    LaunchedEffect(value) {
+        if (state.value.roundToInt() != value) state.value = value.toFloat()
+    }
     Column {
         Text(label)
         Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.roundToInt()) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
+            state = state,
+            onValueChange = {
+                state.value = it
+                onChange(it.roundToInt())
+            },
             colors = SliderDefaults.colors(inactiveTrackColor = Color.White.copy(alpha = 0.35f)),
             modifier = Modifier.semantics { contentDescription = label },
         )

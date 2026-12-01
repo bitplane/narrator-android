@@ -28,8 +28,4 @@
     <string name="read_as_words">Read numbers and symbols as words</string>
     <string name="read_as_words_off">Off reads text as the Amiga\'s translator.library did: digits one at a time, symbols skipped.</string>
     <string name="reset">Reset to defaults</string>
-
-    <string name="android_heading">Android</string>
-    <string name="tts_settings">Text-to-speech settings</string>
-    <string name="tts_settings_note">Choose the default engine there. Android\'s own speech rate and pitch apply on top of these.</string>
 </resources>
