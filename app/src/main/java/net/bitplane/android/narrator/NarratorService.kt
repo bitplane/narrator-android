@@ -50,13 +50,12 @@ class NarratorService : TextToSpeechService() {
         // Read each time: the app's screen may have changed them since the last request.
         val settings = VoiceSettings.load(this)
         val voice = NarratorVoice.named(request.voiceName) ?: settings.voice
-        // Android's rate and pitch are percentages of normal; speech.device scales the same way.
+        // Android's rate and pitch are percentages of narrator.device's normal; see VoiceSettings.
         val params = settings.params(voice, request.speechRate, request.pitch)
         val rate = Speaker.sampleRate(params.sampleFrequency)
         if (callback.start(rate, AudioFormat.ENCODING_PCM_16BIT, 1) != TextToSpeech.SUCCESS) return
         val max = callback.maxBufferSize
-        val text = request.charSequenceText ?: ""
-        val result = speaker.speak(text, params, settings.readAsWords, object : AudioOut {
+        val android = object : AudioOut {
             override fun audio(pcm: ByteArray, length: Int): Boolean {
                 var at = 0
                 while (at < length) {
@@ -68,7 +67,13 @@ class NarratorService : TextToSpeechService() {
             }
 
             override fun cancelled() = stopped
-        })
+        }
+        // Faster than the narrator goes: its fastest, sped up the rest of the way.
+        val speedUp = VoiceSettings.speedUp(request.speechRate)
+        val stretch = if (speedUp > 1.0) TimeStretch(speedUp, android) else null
+        val text = request.charSequenceText ?: ""
+        var result = speaker.speak(text, params, settings.readAsWords, stretch ?: android)
+        if (result == SC.OK && stretch != null && !stretch.finish()) result = SC.ERR_OUTPUT
         if (result == SC.OK || stopped) {
             callback.done()
         } else {

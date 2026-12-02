@@ -95,6 +95,20 @@ class EngineTest {
         assertTrue("fast $fast vs normal $normal", fast < normal * 0.7)
     }
 
+    /** Past 2.67x the narrator is at its fastest, and the audio is sped up the rest of the way. */
+    @Test
+    fun goesFasterThanTheNarrator() {
+        tts.voice = tts.voices.first { it.name == NarratorVoice.MALE.id }
+        val text = "The quick brown fox jumps over the lazy dog. Then it sat down, and had a long think."
+        tts.setSpeechRate(2.5f)
+        val fast = wav("rate-2.5", text)[3]
+        tts.setSpeechRate(5f)
+        val faster = wav("rate-5", text)[3]
+        tts.setSpeechRate(1f)
+        val ratio = fast.toDouble() / faster
+        assertTrue("2.5x $fast vs 5x $faster: $ratio", ratio > 1.9 && ratio < 2.1)
+    }
+
     @Test
     fun readsAParagraph() {
         tts.voice = tts.voices.first { it.name == NarratorVoice.FEMALE.id }

@@ -10,7 +10,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +24,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,14 +33,14 @@ import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,19 +51,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToInt
 
 /**
  * The launcher screen, and the one Android's text-to-speech settings open for this engine: the
- * voice settings, a box to hear them through Android's default engine, and a way to that choice.
+ * voice settings, a box to hear them through Android's default engine, and Android's own settings
+ * that apply: the default engine, speech rate and pitch.
  */
 class SettingsActivity : ComponentActivity() {
     private var tts: TextToSpeech? = null
@@ -72,19 +72,26 @@ class SettingsActivity : ComponentActivity() {
     private var engine by mutableStateOf<Engine>(Engine.Connecting)
     private var speaking by mutableStateOf(false)
 
+    /** Android's speech rate and pitch, percentages of normal, as last read. */
+    private var androidRate by mutableIntStateOf(100)
+    private var androidPitch by mutableIntStateOf(100)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val bars = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT)
         enableEdgeToEdge(statusBarStyle = bars, navigationBarStyle = bars)
         val now = LocalTime.now().format(DateTimeFormatter.ofPattern("h:mma", Locale.US)).lowercase(Locale.US)
-        val example = getString(R.string.try_text, now, LocalDate.now().toString())
+        val today = LocalDate.now().toString()
         setContent {
             MaterialTheme(colorScheme = Workbench) {
-                var text by rememberSaveable { mutableStateOf(example) }
+                // The example until something is typed; it only claims to be the narrator when it will be.
+                var typed by rememberSaveable { mutableStateOf<String?>(null) }
+                val ours = (engine as? Engine.Ready)?.ours == true
+                val text = typed ?: stringResource(if (ours) R.string.try_text_ours else R.string.try_text, now, today)
                 var settings by remember { mutableStateOf(VoiceSettings.load(this)) }
                 SettingsScreen(
                     text = text,
-                    onText = { text = it },
+                    onText = { typed = it },
                     engine = engine,
                     speaking = speaking,
                     onSpeak = { speak(text) },
@@ -94,15 +101,19 @@ class SettingsActivity : ComponentActivity() {
                         settings = it
                         it.save(this)
                     },
+                    androidRate = androidRate,
+                    androidPitch = androidPitch,
                     onTtsSettings = ::openTtsSettings,
                 )
             }
         }
     }
 
-    // Connected while visible, so coming back from Android's settings finds the new default engine.
+    // Connected and read while visible, so coming back from Android's settings finds the changes.
     override fun onStart() {
         super.onStart()
+        androidRate = Settings.Secure.getInt(contentResolver, Settings.Secure.TTS_DEFAULT_RATE, 100)
+        androidPitch = Settings.Secure.getInt(contentResolver, Settings.Secure.TTS_DEFAULT_PITCH, 100)
         val connection = ++generation
         engine = Engine.Connecting
         tts = TextToSpeech(this) { status -> if (connection == generation) connected(status) }
@@ -191,92 +202,108 @@ private fun SettingsScreen(
     onStop: () -> Unit,
     settings: VoiceSettings,
     onSettings: (VoiceSettings) -> Unit,
+    androidRate: Int,
+    androidPitch: Int,
     onTtsSettings: () -> Unit,
 ) {
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            stringResource(R.string.app_name),
-            style = MaterialTheme.typography.headlineMedium,
-            fontFamily = FontFamily.Monospace,
-        )
-        OutlinedTextField(
-            value = text,
-            onValueChange = onText,
-            label = { Text(stringResource(R.string.try_label)) },
-            minLines = 3,
-            colors = OutlinedTextFieldDefaults.colors(focusedLabelColor = Color.White, cursorColor = Color.White),
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSpeak, enabled = engine is Engine.Ready && text.isNotBlank()) {
-                Text(stringResource(R.string.speak))
-            }
-            OutlinedButton(onClick = onStop, enabled = speaking) { Text(stringResource(R.string.stop)) }
-        }
-        Text(
-            when (engine) {
-                Engine.Connecting -> stringResource(R.string.engine_connecting)
-                Engine.None -> stringResource(R.string.engine_none)
-                is Engine.Ready ->
-                    if (engine.ours) stringResource(R.string.engine_ours)
-                    else stringResource(R.string.engine_other, engine.label)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-
-        Heading(stringResource(R.string.voice_heading))
-        Choice(stringResource(R.string.male), stringResource(R.string.female), settings.female) {
-            onSettings(settings.copy(female = it))
-        }
-        Choice(stringResource(R.string.natural), stringResource(R.string.robotic), settings.robotic) {
-            onSettings(settings.copy(robotic = it))
-        }
-        Level(
-            stringResource(R.string.pitch, settings.pitch),
-            settings.pitch,
-            VoiceSettings.MIN_PITCH..VoiceSettings.MAX_PITCH,
-        ) { onSettings(settings.copy(pitch = it)) }
-        Level(
-            pluralStringResource(R.plurals.rate, settings.rate, settings.rate),
-            settings.rate,
-            VoiceSettings.MIN_RATE..VoiceSettings.MAX_RATE,
-        ) { onSettings(settings.copy(rate = it)) }
-        Row(
+    // A Surface, not just a background, so plain Text takes the scheme's white rather than black.
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(
             Modifier
-                .fillMaxWidth()
-                .toggleable(settings.readAsWords, role = Role.Switch) { onSettings(settings.copy(readAsWords = it)) },
-            verticalAlignment = Alignment.CenterVertically,
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.read_as_words), Modifier.weight(1f))
-            Switch(checked = settings.readAsWords, onCheckedChange = null)
-        }
-        Text(
-            stringResource(R.string.read_as_words_off),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        TextButton(onClick = { onSettings(VoiceSettings()) }, enabled = settings != VoiceSettings()) {
-            Text(stringResource(R.string.reset), color = Color.White)
-        }
+            Text(
+                stringResource(R.string.app_name),
+                style = MaterialTheme.typography.headlineMedium,
+                fontFamily = FontFamily.Monospace,
+            )
+            // Looks like a switch, but Android decides the default engine: tapping it goes there.
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(engine is Engine.Ready && engine.ours, role = Role.Switch) { onTtsSettings() },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.default_engine))
+                    Text(
+                        when (engine) {
+                            Engine.Connecting -> stringResource(R.string.engine_connecting)
+                            Engine.None -> stringResource(R.string.engine_none)
+                            is Engine.Ready ->
+                                if (engine.ours) stringResource(R.string.engine_ours)
+                                else stringResource(R.string.engine_other, engine.label)
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(checked = engine is Engine.Ready && engine.ours, onCheckedChange = null)
+            }
+            OutlinedTextField(
+                value = text,
+                onValueChange = onText,
+                label = { Text(stringResource(R.string.try_label)) },
+                minLines = 3,
+                colors = OutlinedTextFieldDefaults.colors(focusedLabelColor = Color.White, cursorColor = Color.White),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onSpeak, enabled = engine is Engine.Ready && text.isNotBlank()) {
+                    Text(stringResource(R.string.speak))
+                }
+                OutlinedButton(onClick = onStop, enabled = speaking, colors = whiteOutlined()) {
+                    Text(stringResource(R.string.stop))
+                }
+            }
 
-        Heading(stringResource(R.string.android_heading))
-        OutlinedButton(onClick = onTtsSettings) { Text(stringResource(R.string.tts_settings), color = Color.White) }
-        Text(
-            stringResource(R.string.tts_settings_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+            Heading(stringResource(R.string.voice_heading))
+            Choice(stringResource(R.string.male), stringResource(R.string.female), settings.female) {
+                onSettings(settings.copy(female = it))
+            }
+            Choice(stringResource(R.string.natural), stringResource(R.string.robotic), settings.robotic) {
+                onSettings(settings.copy(robotic = it))
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .toggleable(settings.readAsWords, role = Role.Switch) {
+                        onSettings(settings.copy(readAsWords = it))
+                    },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.read_as_words), Modifier.weight(1f))
+                Switch(checked = settings.readAsWords, onCheckedChange = null)
+            }
+            Text(
+                stringResource(R.string.read_as_words_off),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            TextButton(
+                onClick = { onSettings(VoiceSettings()) },
+                enabled = settings != VoiceSettings(),
+                colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
+            ) { Text(stringResource(R.string.reset)) }
+
+            Heading(stringResource(R.string.speed_heading))
+            Reading(stringResource(R.string.rate), rateValue(androidRate), onTtsSettings)
+            Reading(stringResource(R.string.pitch), pitchValue(androidPitch), onTtsSettings)
+            Text(
+                stringResource(R.string.speed_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
+
+/** White on blue: the default outlined button's orange text is too faint there. */
+@Composable
+private fun whiteOutlined() = ButtonDefaults.outlinedButtonColors(contentColor = Color.White)
 
 @Composable
 private fun Heading(text: String) =
@@ -297,16 +324,41 @@ private fun Choice(first: String, second: String, chosen: Boolean, onChoose: (Bo
     }
 }
 
+/** One of Android's settings as it stands, which tapping opens Android's settings to change. */
 @Composable
-private fun Level(label: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
-    Column {
+private fun Reading(label: String, value: String, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 4.dp),
+    ) {
         Text(label)
-        Slider(
-            value = value.toFloat(),
-            onValueChange = { onChange(it.roundToInt()) },
-            valueRange = range.first.toFloat()..range.last.toFloat(),
-            colors = SliderDefaults.colors(inactiveTrackColor = Color.White.copy(alpha = 0.35f)),
-            modifier = Modifier.semantics { contentDescription = label },
-        )
+        Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/** Android's percentage as a multiple: 150 is "1.5". */
+private fun times(percent: Int): String = BigDecimal(percent).movePointLeft(2).stripTrailingZeros().toPlainString()
+
+@Composable
+private fun rateValue(androidRate: Int): String {
+    val words = VoiceSettings.wordsPerMinute(androidRate).toInt()
+    return if (words < VoiceSettings.MIN_RATE) {
+        stringResource(R.string.rate_slowest, times(androidRate))
+    } else {
+        pluralStringResource(R.plurals.rate_value, words, times(androidRate), words)
+    }
+}
+
+@Composable
+private fun pitchValue(androidPitch: Int): String {
+    val wanted = VoiceSettings.NORMAL_PITCH * androidPitch / 100
+    val hz = VoiceSettings.pitch(androidPitch)
+    val words = when {
+        wanted < hz -> R.string.pitch_lowest
+        wanted > hz -> R.string.pitch_highest
+        else -> R.string.pitch_value
+    }
+    return stringResource(words, times(androidPitch), hz)
 }
