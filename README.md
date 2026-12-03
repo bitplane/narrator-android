@@ -44,3 +44,5 @@ adb pull /sdcard/Android/data/net.bitplane.android.narrator/files/
 ```
 
 `tools/remote-build.sh <tasks>` runs Gradle on another machine.
+
+Releases are built and signed by CI from a version tag: see `RELEASING.md`.
