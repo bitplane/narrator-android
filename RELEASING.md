@@ -35,9 +35,13 @@ up.
    gh secret set --env release SIGNING_KEY_ALIAS --body narrator
    ```
 
-3. **Play App Signing.** When creating the app, give Play a copy of the release key (export it
-   with the PEPK tool the Console offers) rather than letting Play make its own. Then the GitHub
-   APK and Play installs are signed alike and can upgrade each other.
+3. **Play App Signing.** Play re-signs everything it installs with its own app signing key, and
+   Google never hands that key out. To have Play use ours, give it a copy when the app is created
+   (export it with the PEPK tool the Console offers); Google won't swap it later. This app missed
+   that: Play signs with a Google-generated key (SHA-256 `7D:AA:B4:C6:…:C0:57`, made 1 Dec 2026),
+   while GitHub APKs are signed with ours. So GitHub and Play installs can't update each other,
+   and switching between them means uninstalling first. Play's key upgrade, under App signing, may
+   allow ours later.
 4. **The first bundle by hand.** Play's API can't make a new app's first release: upload the
    bundle from the first tag's run (the `release-<version>` artifact) in the Console.
 5. **Service account.** In Users and permissions, give the account access to *this app* with
