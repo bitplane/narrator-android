@@ -17,6 +17,7 @@ Commodore's tables aren't distributed.
 - `tools/oracle/` - the C reference, built for this machine.
 - `tools/make-golden.sh` - regenerates the files the tests diff the port against.
 - `tools/icon.py` - draws the launcher icon from the narrator saying "Narrator".
+- `tools/play-graphics.py` - draws the Play Store icon and feature graphic from the launcher icon.
 - `scratchpad/` - scratch space. Not committed.
 
 ## Testing
