@@ -19,9 +19,8 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // Upload signing comes from the environment, so the keystore never lives in the repo. Without
-    // it the release build is unsigned, as on pull requests. Play re-signs with its own key; see
-    // RELEASING.md.
+    // Release signing comes from the environment, so the keystore never lives in the repo. Without
+    // it the release build is unsigned, as on pull requests. See RELEASING.md.
     val keystorePath = providers.environmentVariable("SIGNING_KEYSTORE_PATH").orNull
     signingConfigs {
         if (keystorePath != null) {

@@ -5,25 +5,20 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-`.github/workflows/release.yml` then runs the unit tests and builds an App Bundle signed with the
-upload key. It publishes the bundle to Play's production track, which goes live once Google's
-review passes. Then it downloads the universal APK Play made from that bundle and publishes it as
-a GitHub Release. Play re-signs everything it installs with Google's own app signing key, which
-Google never hands out. So an APK built here would be signed differently from Play's, and the two
-couldn't install over each other. Shipping Play's own APK keeps them compatible.
-
-Play refuses an upload if anything was saved in the Console meanwhile, so the upload retries by
-itself. Play takes a while to make the APK, so the download retries too. "Re-run failed jobs"
-repeats only what failed. If Play signs with more than one key, the download fails and lists
-them; set the repository variable `PLAY_APK_CERT_SHA256` to the one to ship.
+`.github/workflows/release.yml` then runs the unit tests and builds an APK and an App Bundle, both
+signed with the release key. It publishes the APK as a GitHub Release, and the bundle to Play's
+production track, which goes live once Google's review passes. Until `PLAY_SERVICE_ACCOUNT_JSON`
+is set, the Play step is skipped with a warning. Play refuses an upload if anything was saved in
+the Console meanwhile, so the upload retries by itself; "Re-run failed jobs" then repeats only the
+upload.
 
 The version code comes from the tag: `major * 10000 + minor * 100 + patch`. Tags must keep going
 up.
 
 ## One-off setup
 
-1. **The upload key.** Kept outside the repo; Play accepts only bundles signed with it. Losing it
-   isn't fatal: Play can reset it.
+1. **The key.** One release key for the app, kept outside the repo. Every update must be signed
+   with it.
 
    ```sh
    keytool -genkeypair -v -keystore ~/Documents/narrator-release.jks -alias narrator \
@@ -40,12 +35,11 @@ up.
    gh secret set --env release SIGNING_KEY_ALIAS --body narrator
    ```
 
-3. **Play App Signing.** Play signs installs with its own key. This app's is Google-generated
-   (SHA-256 `7D:AA:B4:C6:…:C0:57`, made 1 Dec 2026), and Play wouldn't let it be swapped for
-   ours.
-4. **The first release by hand.** Play's API can't make a new app's first release: upload the
-   bundle from the first tag's run (the `release-<version>` artifact) in the Console, then put
-   the "Signed, universal APK" from App bundle explorer on the GitHub Release.
+3. **Play App Signing.** When creating the app, give Play a copy of the release key (export it
+   with the PEPK tool the Console offers) rather than letting Play make its own. Then the GitHub
+   APK and Play installs are signed alike and can upgrade each other.
+4. **The first bundle by hand.** Play's API can't make a new app's first release: upload the
+   bundle from the first tag's run (the `release-<version>` artifact) in the Console.
 5. **Service account.** In Users and permissions, give the account access to *this app* with
    "Release to production, exclude devices, and use Play App Signing". Access to other apps
    doesn't carry over. Then `gh secret set --env release PLAY_SERVICE_ACCOUNT_JSON < key.json` and
